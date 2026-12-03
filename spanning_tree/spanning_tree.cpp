@@ -172,6 +172,68 @@ void findMinSpanningTree(std::vector<Edge>& graph, GraphSize size) {
     }
 }
 
+void dfs(int curr, std::vector<Edge>& graph, std::vector<bool>& visited) {
+    visited[curr - 1] = true;
+    for (const auto& edge : graph) {
+        if (edge.from == curr && !visited[edge.to - 1]) {
+            dfs(edge.to, graph, visited);
+        }
+        else if (edge.to == curr && !visited[edge.from - 1]) {
+            dfs(edge.from, graph, visited);
+        }
+    }
+}
+
+bool isConnected(std::vector<Edge>& graph, GraphSize& size) {
+    if (size.vertexCount <= 1) return true;
+
+    std::vector<bool> visited(size.vertexCount , false);
+    dfs(1, graph, visited);
+
+    for (int i = 0; i < size.vertexCount; ++i) {
+        if (visited[i] != true) {
+            return false;
+        }
+    }
+    return true;
+}
+
+
+
+void deleteEdges(std::vector<Edge> graph, GraphSize& size) {
+    if (!isConnected(graph, size)) {
+        std::cout << "Граф несвязный, остовного дерева не существует";
+    }
+   
+    std::sort(graph.begin(), graph.end(), [](const Edge& a, const Edge& b) {
+        return a.weight > b.weight;
+        });
+
+    auto it = graph.begin();
+    while (graph.size() != size.vertexCount - 1 && it != graph.end()) {
+        
+        std::cout << "\nУдалено ребро: " << it->from << " - " << it->to << " (вес " << it->weight << ")\n";
+        int copy_from = it->from;
+        int copy_to = it->to;
+        int copy_weight = it->weight;
+        it = graph.erase(it);
+
+        if (!isConnected(graph, size)) {
+            it = graph.insert(it, { copy_from, copy_to, copy_weight });
+            ++it;
+            std::cout << "\nВернули ребро: " << copy_from << " - " << copy_to << " (вес " << copy_weight << ")\n";
+        }     
+    }
+
+    int totalWeight = 0;
+    std::cout << "\nМинимальное остовное дерево (обратное удаление):\n";
+    for (const Edge& e : graph) {
+        totalWeight += e.weight;
+        std::cout << e.from << " - " << e.to << " (вес " << e.weight << ")\n";
+    }
+    std::cout << "Суммарный вес: " << totalWeight << "\n";
+}
+
 int main()
 {
     std::setlocale(LC_ALL, "Russian");
@@ -206,6 +268,9 @@ int main()
 
     std::cout << "\n=== Прим ===\n";
     primMST(size, graph);
+    
+    std::cout << "\n=== Обратное удаление ===\n";
+    deleteEdges(graph, size);
     
     return 0;
 }
