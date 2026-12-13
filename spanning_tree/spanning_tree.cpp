@@ -25,7 +25,7 @@ struct GraphSize
 {
     int vertexCount;
     int edgeCount;
-}; 
+};
 
 //Функиция очистки буффера
 void clearInputBuffer() {
@@ -59,7 +59,7 @@ void primMST(GraphSize& size, std::vector<Edge>& graph) {
 
         for (int from = 1; from <= size.vertexCount; ++from) {
             if (!visitedVertex[from]) continue;
-            
+
             for (const auto& edge : minEdges[from]) {
                 int to = edge.first;
                 int weight = edge.second;
@@ -80,7 +80,7 @@ void primMST(GraphSize& size, std::vector<Edge>& graph) {
         std::cout << "\nДобавлено ребро: " << bestFrom << " - " << bestTo
             << " (вес " << minWeight << ")\n";
     }
-    
+
     if (static_cast<int>(path.size()) != size.vertexCount - 1) {
         std::cout << "Граф несвязный, остовного дерева не существует.\n";
     }
@@ -92,6 +92,7 @@ void primMST(GraphSize& size, std::vector<Edge>& graph) {
         std::cout << "Суммарный вес: " << totalWeight << "\n";
     }
 }
+
 //Функция ввода размеров графа
 GraphSize inputGraphSize() {
     std::cout << "Введите количество вершин и ребер. Формат ввода (int int).\n";
@@ -125,18 +126,38 @@ std::vector<Edge> inputEdges(GraphSize& size) {
     return graph;
 }
 
+//Граф по умолчанию: 5 вершин, 7 рёбер
+GraphSize getDefaultSize() {
+    GraphSize size;
+    size.vertexCount = 5;
+    size.edgeCount = 7;
+    return size;
+}
+
+std::vector<Edge> getDefaultGraph() {
+    return {
+        {1, 2, 2},
+        {1, 3, 3},
+        {2, 3, 1},
+        {2, 4, 4},
+        {3, 4, 5},
+        {3, 5, 6},
+        {4, 5, 7}
+    };
+}
+
 void findMinSpanningTree(std::vector<Edge>& graph, GraphSize size) {
     std::sort(graph.begin(), graph.end());
     std::vector<int> componentId(size.vertexCount + 1);
 
-    for (int i = 0; i < componentId.size(); ++i) {
+    for (int i = 0; i < static_cast<int>(componentId.size()); ++i) {
         componentId[i] = i;
     }
 
     std::vector<Edge> path;
     int totalWeight = 0;
 
-    for (int i = 0; i < graph.size(); ++i) {
+    for (int i = 0; i < static_cast<int>(graph.size()); ++i) {
         if (componentId[graph[i].from] == componentId[graph[i].to]) {
             continue;
         }
@@ -147,7 +168,7 @@ void findMinSpanningTree(std::vector<Edge>& graph, GraphSize size) {
                 << " (вес " << graph[i].weight << ")\n";
             int newId = componentId[graph[i].from];
             int oldId = componentId[graph[i].to];
-            for (int j = 1; j < componentId.size(); ++j) {
+            for (int j = 1; j < static_cast<int>(componentId.size()); ++j) {
                 if (componentId[j] == oldId) {
                     std::cout << "  componentId[" << j << "]: " << oldId << " -> " << newId << "\n";
                     componentId[j] = newId;
@@ -155,12 +176,12 @@ void findMinSpanningTree(std::vector<Edge>& graph, GraphSize size) {
             }
         }
 
-        if (path.size() == size.vertexCount - 1) {
+        if (path.size() == static_cast<size_t>(size.vertexCount - 1)) {
             break;
         }
     }
 
-    if (path.size() != size.vertexCount - 1) {
+    if (path.size() != static_cast<size_t>(size.vertexCount - 1)) {
         std::cout << "Граф несвязный, остовного дерева не существует.\n";
     }
     else {
@@ -187,7 +208,7 @@ void dfs(int curr, std::vector<Edge>& graph, std::vector<bool>& visited) {
 bool isConnected(std::vector<Edge>& graph, GraphSize& size) {
     if (size.vertexCount <= 1) return true;
 
-    std::vector<bool> visited(size.vertexCount , false);
+    std::vector<bool> visited(size.vertexCount, false);
     dfs(1, graph, visited);
 
     for (int i = 0; i < size.vertexCount; ++i) {
@@ -198,20 +219,19 @@ bool isConnected(std::vector<Edge>& graph, GraphSize& size) {
     return true;
 }
 
-
-
 void deleteEdges(std::vector<Edge> graph, GraphSize& size) {
     if (!isConnected(graph, size)) {
         std::cout << "Граф несвязный, остовного дерева не существует";
+        return;
     }
-   
+
     std::sort(graph.begin(), graph.end(), [](const Edge& a, const Edge& b) {
         return a.weight > b.weight;
         });
 
     auto it = graph.begin();
-    while (graph.size() != size.vertexCount - 1 && it != graph.end()) {
-        
+    while (graph.size() != static_cast<size_t>(size.vertexCount - 1) && it != graph.end()) {
+
         std::cout << "\nУдалено ребро: " << it->from << " - " << it->to << " (вес " << it->weight << ")\n";
         int copy_from = it->from;
         int copy_to = it->to;
@@ -222,7 +242,7 @@ void deleteEdges(std::vector<Edge> graph, GraphSize& size) {
             it = graph.insert(it, { copy_from, copy_to, copy_weight });
             ++it;
             std::cout << "\nВернули ребро: " << copy_from << " - " << copy_to << " (вес " << copy_weight << ")\n";
-        }     
+        }
     }
 
     int totalWeight = 0;
@@ -234,43 +254,143 @@ void deleteEdges(std::vector<Edge> graph, GraphSize& size) {
     std::cout << "Суммарный вес: " << totalWeight << "\n";
 }
 
-int main()
-{
-    std::setlocale(LC_ALL, "Russian");
-    
-    GraphSize size;
-    while (true) {
-        try {
-            size = inputGraphSize();
-            break;
+void boruvkaMST(std::vector<Edge>& graph, GraphSize& size) {
+    std::vector<int> componentId(size.vertexCount + 1);
+    for (int i = 1; i <= size.vertexCount; ++i) {
+        componentId[i] = i;
+    }
+
+    std::vector<Edge> path;
+    int totalWeight = 0;
+    int numComponents = size.vertexCount;
+
+    while (numComponents > 1) {
+        std::vector<int> cheapestEdge(size.vertexCount + 1, -1);
+
+        for (int i = 0; i < static_cast<int>(graph.size()); ++i) {
+            int compFrom = componentId[graph[i].from];
+            int compTo = componentId[graph[i].to];
+
+            if (compFrom == compTo) continue;
+
+            if (cheapestEdge[compFrom] == -1 || graph[i].weight < graph[cheapestEdge[compFrom]].weight) {
+                cheapestEdge[compFrom] = i;
+            }
+            if (cheapestEdge[compTo] == -1 || graph[i].weight < graph[cheapestEdge[compTo]].weight) {
+                cheapestEdge[compTo] = i;
+            }
         }
-        catch (std::invalid_argument& e) {
-            std::cerr << "Ошибка: " << e.what() << "\nПопробуйте заново.\n\n";
-            clearInputBuffer();
+
+        bool addedAny = false;
+
+        for (int comp = 1; comp <= size.vertexCount; ++comp) {
+            int edgeIdx = cheapestEdge[comp];
+            if (edgeIdx == -1) continue;
+
+            int compFrom = componentId[graph[edgeIdx].from];
+            int compTo = componentId[graph[edgeIdx].to];
+
+            if (compFrom == compTo) continue;
+
+            path.push_back(graph[edgeIdx]);
+            totalWeight += graph[edgeIdx].weight;
+            addedAny = true;
+            std::cout << "\nДобавлено ребро: " << graph[edgeIdx].from << " - " << graph[edgeIdx].to
+                << " (вес " << graph[edgeIdx].weight << ")\n";
+
+            int newId = compFrom;
+            int oldId = compTo;
+            for (int j = 1; j <= size.vertexCount; ++j) {
+                if (componentId[j] == oldId) {
+                    componentId[j] = newId;
+                }
+            }
+            --numComponents;
+        }
+
+        if (!addedAny) {
+            break;
         }
     }
 
-    std::vector<Edge> graph;
-    while (true) {
-        try {
-            graph = inputEdges(size);
-            break;
+    if (static_cast<int>(path.size()) != size.vertexCount - 1) {
+        std::cout << "Граф несвязный, остовного дерева не существует.\n";
+    }
+    else {
+        std::cout << "\nМинимальное остовное дерево (Борувка):\n";
+        for (const Edge& e : path) {
+            std::cout << e.from << " - " << e.to << " (вес " << e.weight << ")\n";
         }
-        catch (std::invalid_argument& e) {
-            std::cerr << "Ошибка: " << e.what() << "\nВведите все рёбра заново.\n\n";
-            clearInputBuffer();
+        std::cout << "Суммарный вес: " << totalWeight << "\n";
+    }
+}
+
+int main()
+{
+    std::setlocale(LC_ALL, "Russian");
+
+    GraphSize size;
+    std::vector<Edge> graph;
+
+    std::cout << "Выберите способ задания графа:\n";
+    std::cout << "  1 - Ввести граф вручную\n";
+    std::cout << "  2 - Использовать граф по умолчанию (5 вершин, 7 рёбер)\n";
+    std::cout << "Ваш выбор: ";
+
+    int choice = 0;
+    while (!(std::cin >> choice) || (choice != 1 && choice != 2)) {
+        std::cerr << "Ошибка: введите 1 или 2.\n";
+        clearInputBuffer();
+        std::cout << "Ваш выбор: ";
+    }
+
+    if (choice == 2) {
+        size = getDefaultSize();
+        graph = getDefaultGraph();
+        std::cout << "\nИспользуется граф по умолчанию:\n";
+        std::cout << "Вершин: " << size.vertexCount << ", рёбер: " << size.edgeCount << "\n";
+        std::cout << "Рёбра (откуда куда вес):\n";
+        for (const auto& e : graph) {
+            std::cout << "  " << e.from << " " << e.to << " " << e.weight << "\n";
         }
     }
+    else {
+        while (true) {
+            try {
+                size = inputGraphSize();
+                break;
+            }
+            catch (std::invalid_argument& e) {
+                std::cerr << "Ошибка: " << e.what() << "\nПопробуйте заново.\n\n";
+                clearInputBuffer();
+            }
+        }
+
+        while (true) {
+            try {
+                graph = inputEdges(size);
+                break;
+            }
+            catch (std::invalid_argument& e) {
+                std::cerr << "Ошибка: " << e.what() << "\nВведите все рёбра заново.\n\n";
+                clearInputBuffer();
+            }
+        }
+    }
+
     std::cout << "\nДанные успешно обработаны!\n";
-    
+
     std::cout << "\n=== Краскал ===\n";
     findMinSpanningTree(graph, size);
 
     std::cout << "\n=== Прим ===\n";
     primMST(size, graph);
-    
+
     std::cout << "\n=== Обратное удаление ===\n";
     deleteEdges(graph, size);
-    
+
+    std::cout << "\n=== Борувка ===\n";
+    boruvkaMST(graph, size);
+
     return 0;
 }
